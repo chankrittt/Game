@@ -1,0 +1,6 @@
+.codex/
+generated_images/
+*.bundle
+*.zip
+BlackTide.html
+.DS_Store
