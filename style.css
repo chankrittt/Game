@@ -192,3 +192,78 @@ h4,.balance{color:var(--gold);margin:17px 0 4px}
  .maphead h1{font-size:24px}.maphead .eyebrow{font-size:11px}
  .status{width:auto;order:0;border:none;padding:0;margin:auto;gap:12px}
 }
+
+/* City and local street maps */
+.portrait.extra{background-image:url(assets/boss-extra.webp)}
+.blackwater{background-image:url(assets/blackwater.webp)}
+.quarter{background-image:url(assets/quarter.webp)}
+.ironworks{background-image:url(assets/ironworks.webp)}
+.velvet{background-image:url(assets/velvet.webp)}
+.station{background-image:url(assets/station.webp)}
+.heights{background-image:url(assets/heights.webp)}
+.mapfoot{pointer-events:none}
+.mapfoot button{pointer-events:auto}
+.overview{flex-direction:column;gap:12px;bottom:3%}
+.atlasButton,.atlasnav,.backCity{display:flex;align-items:center;justify-content:center;gap:10px}
+.atlasButton,.atlasnav{color:var(--gold);border:1px solid #b7935f;background:linear-gradient(#272420f7,#101111f7);border-radius:4px;box-shadow:0 3px 15px #000a}
+.atlasButton{font-size:15px;font-weight:600;padding:10px 17px}
+.atlasnav{padding:5px;gap:5px}
+.atlasnav button{min-width:40px;height:40px;border:0;background:none;cursor:pointer}
+.atlasnav .backCity{padding-inline:12px;border-inline:1px solid var(--line)}
+.atlasButton:hover,.atlasnav button:hover{color:var(--cream);background-color:#49381c}
+.pinhead{width:100%;height:100%;border-radius:50%}
+.seal:has(.pinhead){padding:2px}
+.poi .seal{width:63px;height:63px}
+.poi .plaque small{font-size:12px;color:#e0c397}
+.poi.mine .plaque small{color:var(--mint)}
+.localMap .scene{filter:brightness(.89) saturate(.93)}
+.cleanMap .scene{filter:none}
+.cleanMap:after,.cleanMap .pin,.cleanMap .maphead{display:none}
+.landmark{aspect-ratio:2.4;background-size:cover;background-position:center;border:1px solid var(--line);border-radius:2px;margin:12px 0 18px}
+.profile{text-align:center}
+.crewCard{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:9px 0;line-height:1.6}
+.crewCard .avatar{width:52px;flex:none}
+.crewCard small{display:block;color:var(--gold)}
+.crewCard.fallen{filter:grayscale(1);opacity:.62}
+.crewCard + p{margin-top:12px}
+.heroimg{background-size:302% 302%}
+.face,.avatar{background-size:303% 303%}
+@media(min-width:761px) and (max-height:815px){
+ .overview{gap:6px;bottom:1.8%}
+ .overview .legend{padding:4px 14px}
+ .atlasButton{padding:7px 14px}
+}
+@media(max-width:760px),(max-width:1100px) and (orientation:portrait){
+ .mapfoot{bottom:2.5%}.overview{gap:4px;bottom:2%}
+ .overview .city,.overview .legend{display:none}
+ .atlasButton{padding:7px 14px;gap:7px;font-size:13px}
+ .poi .seal{width:43px;height:43px}
+ .poi .plaque{padding:3px 6px;font-size:12px}
+ .poi .plaque small{font-size:10px}
+ .atlasnav{padding:3px;gap:3px}.atlasnav button{height:36px}
+ .backCity{font-size:13px}
+ .map:has(.legend){height:clamp(355px,95vw,550px)}
+ .map:has(.legend) [data-do=zone-2]{top:24%!important}
+ .map:has(.legend) [data-do=zone-4]{top:71%!important}
+ .map:has(.legend) [data-do=zone-5]{top:49%!important}
+ .localMap .maphead{top:4%}
+ .face{flex:none}
+}
+@media(max-width:420px){
+ .poi .plaque{max-width:103px;padding:3px 5px}
+ .poi .plaque small{overflow:hidden;text-overflow:ellipsis}
+ .map:has(.legend) .plaque{max-width:100px;padding:3px 5px}
+ .map:has(.legend) .plaque small{font-size:9px}
+}
+/* Keep the eyes visible even in short, wide character panels. */
+.hero{container-type:size}
+@container (min-aspect-ratio: 6/5){
+ .heroimg{top:0;transform:translate(-50%,-6%);width:100%}
+}
+@container (min-aspect-ratio: 8/5){
+ .heroimg{left:auto;right:0;width:155cqh;top:0;transform:none;mask-image:linear-gradient(90deg,transparent,#000 29%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 29%)}
+ .bio{bottom:6%;text-shadow:0 2px 6px #000,0 1px 10px #000}
+}
+@media(max-width:370px){
+ .poi .plaque{font-size:11px;max-width:92px}.poi .plaque small{font-size:9px}
+}

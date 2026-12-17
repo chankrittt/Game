@@ -4,15 +4,20 @@ const test=require('node:test');
 const vm=require('node:vm');
 const engine=readFileSync(__dirname+'/../engine.js','utf8');
 const rng=Object.create(Math);
-const {D,newGame,act,advance,decideBoss,defend,endTurn,eventChoice,eventFor,actions,officers,owned,activeThreat,outcome,night,defense,skill,chance}=vm.runInNewContext(engine+
- '\n;({D,newGame,act,advance,decideBoss,defend,endTurn,eventChoice,eventFor,actions,officers,owned,activeThreat,outcome,night,defense,skill,chance})',{Math:rng});
+const {D,B,restoreRoster,newGame,act,advance,decideBoss,defend,endTurn,eventChoice,eventFor,actions,officers,owned,activeThreat,outcome,night,defense,skill,chance}=vm.runInNewContext(engine+
+ '\n;({D,B,restoreRoster,newGame,act,advance,decideBoss,defend,endTurn,eventChoice,eventFor,actions,officers,owned,activeThreat,outcome,night,defense,skill,chance})',{Math:rng});
 const fresh=()=>newGame(0,0);
-test('Nine starting bosses and six districts',()=>{
+test('All six districts have three playable bosses with unique portraits',()=>{
  assert.equal(D.length,6);
- assert.equal(new Set(D.flatMap(d=>d.boss)).size,9);
+ assert.equal(new Set(D.flatMap(d=>d.boss)).size,18);
  D.forEach((d,i)=>d.boss.forEach(b=>{
   const s=newGame(i,b);assert.equal(s.g[i].boss,b);
   assert.equal(s.g[i].men,d.men);assert.equal(owned(s).length,1);
+  assert.equal(d.boss.length,3);
+  const faces=[...s.g.map(g=>g.boss),...s.people.map(o=>o.face)];
+  assert.deepEqual([...faces].sort((a,b)=>a-b),Array.from({length:18},(_,n)=>n));
+  for(const o of s.people)assert.equal(o.name,B[o.face][1]);
+  for(const o of officers(s))assert.ok(d.boss.includes(o.face)&&o.face!==b);
  }));
  assert.throws(()=>newGame(0,7));
 });
@@ -79,7 +84,7 @@ test('A city-wide conquest triggers victory',()=>{
  }
  assert.equal(owned(s).length,6);assert.equal(s.phase,'over');
 });
-test('450 seeded campaigns check state invariants across all bosses',()=>{
+test('900 seeded campaigns check state invariants across all bosses',()=>{
  let seed=1234;
  rng.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
  let wins=0,losses=0,late=0;
@@ -120,4 +125,15 @@ test('Seizing the sole shop removes a rival’s income for reinforcement',()=>{
  a.z[3].biz=a.me;
  night(a);night(b);
  assert.equal(a.g[3].men,D[3].men);assert.ok(b.g[3].men>a.g[3].men);
+});
+
+test('Portrait identity persists through recruitment, defection and old saves',()=>{
+ rng.random=()=>0;
+ const s=newGame(0,9);
+ const recruit=officers(s,1)[1],face=recruit.face;
+ act(s,1,'turn');assert.equal(recruit.face,face);assert.equal(recruit.f,0);
+ advance(s);act(s,1,'take');advance(s);decideBoss(s,'join');
+ assert.equal(officers(s).at(-1).face,s.g[1].boss);
+ const legacy=JSON.parse(JSON.stringify(s));legacy.people.forEach(o=>delete o.face);
+ assert.deepEqual(restoreRoster(legacy).people,JSON.parse(JSON.stringify(s.people)));
 });

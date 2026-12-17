@@ -23,12 +23,14 @@ const paths={
  shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z',star:'M12 2l3 7 7 .5-5.5 5 1.5 7-6-4-6 4 1.5-7-5.5-5L9 9Z',
  home:'M3 10 12 3l9 7m-16-1v12h14V9M10 21v-7h4v7',
  store:'M3 10l2-7h14l2 7q-2 4-6 1-3 3-6 0-4 3-6-1M5 12v9h14v-9M9 21v-6h6v6',
+ atlas:'M2 5l6-3 8 3 6-3v17l-6 3-8-3-6 3ZM8 2v17m8-14v17',
+ eye:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
  expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6'
 };
 const icon=(k,n=20)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
 const logo='<svg class="logo" viewBox="0 0 70 48" fill="currentColor" aria-hidden="true"><path d="M35 1l5 8v26l-5 9-5-9V9zm-8 9v24l-5-5V15zm16 0 5 5v14l-5 5zM1 13l18 5v5L6 19zm8 10 10 3v4l-6-3zm60-10-18 5v5l13-4zm-8 10-10 3v4l6-3zM15 34l11 2 6 8zm40 0-11 2-6 8z"/></svg>';
 let zone=0,boss=0,s=null,saved=null,sound=false,ctx,failed=false;
-try{saved=JSON.parse(localStorage.getItem(key));if(saved?.version!==1)saved=null}catch{failed=true}
+try{saved=restoreRoster(JSON.parse(localStorage.getItem(key)))}catch{failed=true}
 function save(){
  if(!s)return;
  saved=s;
@@ -48,7 +50,7 @@ function tone(f=260){
 }
 function btn(id,text,cls='',attr=''){return `<button class="${cls}" data-do="${id}" ${attr}>${text}</button>`}
 const tool=(k,label,ico=k)=>btn(k,icon(ico), 'tool',`title="${label}" aria-label="${label}"`);
-const portrait=(b,cls='')=>`<div aria-hidden="true" class="portrait ${cls}" style="background-position:${b%3*50}% ${Math.floor(b/3)*50}%"></div>`;
+const portrait=(b,cls='')=>`<div aria-hidden="true" class="portrait ${b>=9?'extra':''} ${cls}" style="background-position:${b%3*50}% ${Math.floor(b%9/3)*50}%"></div>`;
 const heading=(a,b)=>`<div class="eyebrow">${a}</div><h2>${b}</h2>`;
 function header(){
  const m=s?.me;
@@ -60,18 +62,80 @@ function header(){
  ${document.fullscreenEnabled?tool('expand','เต็มหน้าจอ'):''}
  </nav></header>`;
 }
+// A district keeps its landmarks even when the territory or business changes hands.
+// Each point is positioned on its own painting, in percent.
+const districtMaps=[
+ ['blackwater','ศุลกากรเก่า','ท่าเรือโดยสาร', [59,29],[74,62],[21,58]],
+ ['quarter','มหาวิหาร','ลานน้ำพุ', [21,28],[77,65],[46,48]],
+ ['ironworks','โรงหลอมเหล็ก','ชุมชนคนงาน', [25,42],[69,37],[54,69]],
+ ['velvet','โรงละครแดง','ลานน้ำพุ', [23,42],[79,35],[59,65]],
+ ['station','สถานีรถไฟ','ตลาดโคมแดง', [65,37],[25,34],[32,68]],
+ ['heights','หอคอยกลางเมือง','ธนาคารกลาง', [35,31],[21,67],[76,59]]
+];
+let exploring=false,hidePins=false;
+const atlasButton=i=>btn('explore',icon('atlas',19)+' สำรวจ'+D[i].name+icon('right',16),'atlasButton');
+function districtMap(i){
+ const [image,base,meet,...coords]=districtMaps[i],d=D[i];
+ const f=s?s.z[i].owner:i,shop=s?s.z[i].biz:i;
+ const head=s?s.g[f].boss:boss;
+ const pts=[[base,B[head][1],'crown'],[d.biz,D[shop].gang,'store'],[meet,'สมาชิกแก๊ง','users']];
+ return `<section class="map localMap ${hidePins?'cleanMap':''}" aria-label="แผนที่${d.name}">
+ <div class="scene ${image}"></div>
+ <div class="maphead"><div class="eyebrow">${d.en}</div><h1>${d.name}</h1></div>
+ ${pts.map(([name,sub,mark],j)=>btn('spot-'+j,
+ `<span class="seal">${j===0?portrait(head,'pinhead'):icon(mark,24)}</span>
+ <span class="plaque">${name}<small>${sub}</small></span>`,
+ 'pin poi '+(s&&(j===1?shop:f)===s.me?'mine':''),
+ `style="left:${coords[j][0]}%;top:${coords[j][1]}%"`)).join('')}
+ <div class="mapfoot"><div class="atlasnav">
+ ${tool('west','เขตก่อนหน้า','left')}
+ ${btn('city',icon('atlas')+' แผนที่เมือง','backCity')}
+ ${tool('east','เขตถัดไป','right')}
+ ${tool('hide',hidePins?'แสดงจุดสำรวจ':'ดูภาพแผนที่','eye')}
+ </div></div></section>`;
+}
+function crewCard(o){
+ const label=o.alive?roles[o.k]+' +'+o.power+' · ภักดี '+o.loyal:'เสียชีวิต';
+ return `<div class="crewCard ${o.alive?'':'fallen'}">${o.face==null?icon('star'):portrait(o.face,'avatar')}
+ <div><b>${o.name}</b><small>${label}</small></div></div>`
+}
+function pointPanel(j){
+ const i=s?s.target:zone,d=D[i],[image,base,meet]=districtMaps[i];
+ const f=s?s.z[i].owner:i,shop=s?s.z[i].biz:i,head=s?s.g[f].boss:boss;
+ const caption=`<div class="landmark ${image}" aria-hidden="true"></div>`;
+ const orders=ids=>s?actions(s,i).filter(a=>ids.includes(a.id)).map(a=>option('act-'+a.id,
+  [a.label,a.odds===null?'':a.odds+'%',a.cost?'$'+a.cost:''].filter(Boolean).join(' · '),
+  a.block||a.info,Boolean(a.block))).join(''):'';
+ if(j===1){
+  const lv=s?s.z[i].lv:0,pay=Math.round((d.pay+15*lv)*(shop===3?1.3:1));
+  popup(d.en,d.biz,caption+row('store','เจ้าของกิจการ',D[shop].gang)+row('cash','รายได้ต่อคืน','+$'+pay)+
+   row('star','ระดับกิจการ',lv+1+' / 4')+row('flag','เจ้าของพื้นที่',D[f].gang)+
+   orders(['shop','upgrade']),true);
+ }else if(j===0){
+  popup(d.en,base,portrait(head,'mug')+`<h3 class="profile">${B[head][1]}</h3><p class="profile">${D[f].gang} · ${B[head][2]}</p>`+
+   row('gun','อาวุธ',weaponText(f))+row('users','กำลังพล',(s?s.g[f].men:d.men)+' คน')+
+   row('shield','แนวป้องกัน',(s?s.z[i].fort:0)+' / 3')+orders(['take','raid','fort']),true);
+ }else{
+  const team=s?officers(s,f):deputies(i,head).map((face,k)=>({face,name:B[face][1],k:specialty(face),power:k?2:3,loyal:k?62:79,alive:true}));
+  popup(d.en,meet,`<div class="crewCard">${portrait(head,'avatar')}<div><b>${B[head][1]}</b><small>หัวหน้า · ${D[f].gang}</small></div></div>
+   <h4>มือขวา</h4>`+(team.map(crewCard).join('')||'<p>ไม่มีมือขวาเหลืออยู่</p>')+
+   orders(['turn','hire','rest'])+(s?'':'<p>สองคนที่เหลือจะร่วมแก๊งในฐานะมือขวา</p>'),true);
+ }
+}
+
 function map(){
  const sel=s?s.target:zone;
+ if(exploring)return districtMap(sel);
  return `<section class="map" aria-label="แผนที่เมือง"><div class="scene"></div>
  <div class="maphead"><div class="eyebrow">${s?'PORT VESPER  •  1931':'NEW CAMPAIGN'}</div>
  <h1>${s?'ศึกชิงนคร':'เลือกเขตเริ่มต้น'}</h1></div>
  ${D.map((d,i)=>{
   const own=s&&s.z[i].owner===s.me,t=s&&activeThreat(s)?.to===i;
-  return btn('zone-'+i,`<span class="seal">${icon(d.icon,27)}</span><span class="plaque">${d.name}
+  return btn('zone-'+i,`<span class="seal">${s?portrait(s.g[s.z[i].owner].boss,'pinhead'):icon(d.icon,27)}</span><span class="plaque">${d.name}
   ${s?`<small>${own?'เขตเรา':D[s.z[i].owner].gang} · ${s.g[s.z[i].owner].men}</small>`:''}</span>${t?'<em>!</em>':''}`,
   'pin '+(sel===i?'chosen ':'')+(own?'mine ':''),`style="left:${d.x}%;top:${d.y}%" aria-pressed="${sel===i}"`);
  }).join('')}
- <div class="mapfoot">${s?`<div class="legend"><i></i> เขตเรา <i></i> คู่แข่ง <b>!</b> กำลังถูกบุก</div>`:
+ <div class="mapfoot overview">${atlasButton(sel)}${s?`<div class="legend"><i></i> เขตเรา <i></i> คู่แข่ง <b>!</b> กำลังถูกบุก</div>`:
  `<div class="city">PORT VESPER <span>◆</span> 1931</div>`}</div>
  </section>`;
 }
@@ -127,7 +191,7 @@ function popPhase(){
   option('judge-free','ปล่อยตัวเรียกค่าไถ่','รับ $30 • ภักดี +8')+option('judge-kill','สั่งเก็บ','คู่แข่งทุกแก๊งเสีย 4 คน • ภักดี −8 • เสี่ยง +20'));
  }else if(p==='defend'){
   const t=s.threat,what=t.biz?D[t.to].biz:D[t.to].name;
-  popup('UNDER ATTACK','ศัตรูบุก'+what,'<p>'+D[t.from].gang+' ยกกำลังมา '+s.g[t.from].men+' คน • เรามี '+s.g[m].men+' คน</p>'+
+  popup('UNDER ATTACK','ศัตรูบุก'+what,portrait(s.g[t.from].boss,'mug')+'<p>'+D[t.from].gang+' ยกกำลังมา '+s.g[t.from].men+' คน • เรามี '+s.g[m].men+' คน</p>'+
   option('def-hold','ตั้งรับ • '+defense(s)+'%','เสี่ยงเสียสมาชิกและมือขวา')+
   option('def-pay','เรียกกำลังเสริม • '+defense(s,true)+'%','จ่าย $30 ลดโอกาสพ่ายแพ้',s.cash<30)+
   option('def-yield','ถอนกำลัง','รักษาชีวิตทุกคน • ภักดี −8 • เสีย'+what+(!t.biz&&owned(s).length===1?' และแพ้ทันที':'')));
@@ -144,16 +208,16 @@ function team(){
  popup('THE FAMILY',D[m].gang,
  `<div class="ledger">${portrait(h.boss,'avatar')}<div>${B[h.boss][1]}<br>ชีวิต ${s.hp}/3 • ${weaponText(m)}</div></div>
  <p>${D[m].special} • สมาชิก ${h.men} คน<br>${roles.map((r,i)=>r+' '+skill(s,m,i)).join(' • ')}</p>
- <h4>มือขวาและอดีตหัวหน้า</h4>${s.people.filter(o=>o.f===m).map(o=>row('star',o.name,o.alive?roles[o.k]+' +'+o.power+' • ภักดี '+o.loyal:'เสียชีวิต')).join('')||'ไม่มีมือขวา'}
+ <h4>มือขวาและอดีตหัวหน้า</h4>${s.people.filter(o=>o.f===m).map(o=>crewCard(o)).join('')||'ไม่มีมือขวา'}
  <p>ภักดีต่ำกว่า 40 มีโอกาสย้ายข้างตอนปิดบัญชี</p>
  <h4>บัญชีรายคืน</h4>${s.z.map((z,i)=>z.biz===m?row('store',D[i].biz,'+$'+revenue(s,i)):'').join('')}
  ${row('flag','ส่วนแบ่งเขต','+$'+owned(s).length*12)}${row('cash','ค่าแรง','−$'+payroll(s))}${row('cash','สุทธิ','$'+income(s))}
- <h4>คู่แข่ง</h4>${rivals(s).map(f=>row(D[f].icon,D[f].gang+' • '+D[f].gun,B[s.g[f].boss][1].split(' ')[0]+' · '+s.g[f].men+' คน')).join('')}`,true);
+ <h4>คู่แข่ง</h4>${rivals(s).map(f=>`<div class="crewCard">${portrait(s.g[f].boss,"avatar")}<div><b>${B[s.g[f].boss][1]}</b><small>${D[f].gang} · ${s.g[f].men} คน</small></div></div>`).join('')}`,true);
 }
 function help(){
  popup('FIELD GUIDE','วิธีเล่น',`<article>
  <h4>01　เลือกถิ่นและหัวหน้า</h4>
- แตะตราบนแผนที่เพื่อดูแก๊ง สลับหัวหน้าด้วยลูกศรหรือรูปคน ชนะเมื่อยึดครบ 6 เขต แพ้เมื่อเสียเขตสุดท้ายหรือหัวหน้าเสียชีวิต
+ แตะตราบนแผนที่เพื่อดูแก๊ง เลือกหัวหน้าจาก 3 คน ที่เหลือจะเป็นมือขวา กด “สำรวจ” เพื่อดูแผนที่ประจำเขต แตะจุดบนแผนที่เพื่อดูคนและธุรกิจ การสำรวจไม่เสียคำสั่ง ชนะเมื่อยึดครบ 6 เขต แพ้เมื่อเสียเขตสุดท้ายหรือหัวหน้าเสียชีวิต
  <h4>02　ออกคำสั่งคืนละ 2 ครั้ง</h4>
  เลือกเขตไหนก็ได้ การบุกใช้พลังโจมตีและจำนวนคน โบนัสอาวุธและสกิลเขตจะบวกในโอกาสสำเร็จให้แล้ว ลองตัดกำลังก่อนยึดเขต ถ้าบุกพลาด หัวหน้าอาจเสียชีวิต 1 หน่วย มือขวาที่ตายจะไม่กลับมา
  <h4>03　แย่งคนและกิจการ</h4>
@@ -186,6 +250,15 @@ document.addEventListener('click',e=>{
  case 'help':help();return;
  case 'team':team();return;
  case 'news':popup('CHRONICLE','บันทึกเหตุการณ์',s.news.map(l=>'<p class="entry">'+l+'</p>').join(''),true);return;
+ case 'explore':exploring=true;hidePins=false;break;
+ case 'west':case 'east':{
+  const i=((s?s.target:zone)+(id==='east'?1:-1)+D.length)%D.length;
+  if(s)s.target=i;else{zone=i;boss=D[i].boss[0]}
+  break;
+ }
+ case 'city':exploring=false;hidePins=false;break;
+ case 'hide':hidePins=!hidePins;break;
+ case 'spot':pointPanel(+a);return;
  case 'zone':
   if(s)s.target=+a;else {zone=+a;boss=D[zone].boss[0]}
   break;
@@ -197,8 +270,8 @@ document.addEventListener('click',e=>{
   if(saved&&saved.phase!=='over'){popup('NEW CAMPAIGN','เริ่มเกมใหม่?',`<p>เกมที่บันทึกไว้ในคืนที่ ${saved.turn} จะถูกแทนที่</p>`+btn('confirm','เริ่มเกมใหม่','gold')+btn('close','ยกเลิก','plain'),true);return}
   s=newGame(zone,boss);break;
  case 'confirm':s=newGame(zone,boss);break;
- case 'home':zone=s.me;boss=s.g[zone].boss;s=null;break;
- case 'load':s=saved;break;
+ case 'home':exploring=false;zone=s.me;boss=s.g[zone].boss;s=null;break;
+ case 'load':exploring=false;s=saved;break;
  case 'act':act(s,s.target,a);break;
  case 'end':endTurn(s);break;
  case 'event':eventChoice(s,+a);break;
@@ -207,7 +280,12 @@ document.addEventListener('click',e=>{
  case 'advance':advance(s);break;
  default:return;
  }
+ if(['event','start','confirm','end','zone','load','home'].includes(id))hidePins=false;
+ if(['event','start','confirm'].includes(id))exploring=false;
  save();render();
+ if(['west','east','explore','city'].includes(id)){
+  const pane=document.querySelector('.sheet');if(pane)pane.scrollTop=0;
+ }
  if(id==='zone') {
   const sheet=document.querySelector('.sheet');if(sheet)sheet.scrollTop=0;
   if(window.innerWidth<=760||window.matchMedia('(max-width:1100px) and (orientation:portrait)').matches)document.querySelector('aside').scrollIntoView({block:'nearest',behavior:'smooth'});

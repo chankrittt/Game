@@ -2,12 +2,12 @@
 // Black Tide | The whole campaign, including unanswered choices, lives in a JSON save.
 const D = [
  // Map positions are percentages of the painting.
- {name:'ท่าเรือดำ',en:'Blackwater',gang:'The Mariners',icon:'anchor',x:20,y:68,boss:[0,2],men:24,gun:'ปืนลูกซอง',special:'บุกยึดเขต +9%',biz:'ท่าเรือเถื่อน',pay:32},
- {name:'ย่านเมืองเก่า',en:'Old Quarter',gang:'The Saints',icon:'cross',x:18,y:29,boss:[6],men:27,gun:'ลูกโม่',special:'ตั้งรับทุกเขต +15%',biz:'โรงกลั่นใต้ดิน',pay:25},
- {name:'เขตโรงเหล็ก',en:'Ironworks',gang:'Iron Fists',icon:'factory',x:54,y:23,boss:[7],men:32,gun:'ปืนกลมือ',special:'รับคนเพิ่มอีก 3 คนต่อครั้ง',biz:'โกดังของร้อน',pay:21},
- {name:'ย่านคาสิโน',en:'Velvet Strip',gang:'Velvet Club',icon:'spade',x:82,y:38,boss:[1,8],men:18,gun:'ปืนพกซ่อน',special:'รายได้กิจการ +30%',biz:'คาสิโนลับ',pay:43},
- {name:'ชุมทางใต้',en:'South Station',gang:'Silk Serpents',icon:'train',x:71,y:74,boss:[3,5],men:22,gun:'ปืนยาว',special:'ชิงกิจการและดึงตัว +14%',biz:'บ่อนหลังสถานี',pay:30},
- {name:'ใจกลางนคร',en:'The Heights',gang:'The Crown',icon:'crown',x:47,y:51,boss:[4],men:21,gun:'ปืนกึ่งอัตโนมัติ',special:'ค่าจ้างลูกน้องลดครึ่งหนึ่ง',biz:'คลับต้องห้าม',pay:38}
+ {name:'ท่าเรือดำ',en:'Blackwater',gang:'The Mariners',icon:'anchor',x:20,y:68,boss:[0,2,9],men:24,gun:'ปืนลูกซอง',special:'บุกยึดเขต +9%',biz:'ท่าเรือเถื่อน',pay:32},
+ {name:'ย่านเมืองเก่า',en:'Old Quarter',gang:'The Saints',icon:'cross',x:18,y:29,boss:[6,10,11],men:27,gun:'ลูกโม่',special:'ตั้งรับทุกเขต +15%',biz:'โรงกลั่นใต้ดิน',pay:25},
+ {name:'เขตโรงเหล็ก',en:'Ironworks',gang:'Iron Fists',icon:'factory',x:54,y:23,boss:[7,12,13],men:32,gun:'ปืนกลมือ',special:'รับคนเพิ่มอีก 3 คนต่อครั้ง',biz:'โกดังของร้อน',pay:21},
+ {name:'ย่านคาสิโน',en:'Velvet Strip',gang:'Velvet Club',icon:'spade',x:82,y:38,boss:[1,8,14],men:18,gun:'ปืนพกซ่อน',special:'รายได้กิจการ +30%',biz:'คาสิโนลับ',pay:43},
+ {name:'ชุมทางใต้',en:'South Station',gang:'Silk Serpents',icon:'train',x:71,y:74,boss:[3,5,15],men:22,gun:'ปืนยาว',special:'ชิงกิจการและดึงตัว +14%',biz:'บ่อนหลังสถานี',pay:30},
+ {name:'ใจกลางนคร',en:'The Heights',gang:'The Crown',icon:'crown',x:47,y:51,boss:[4,16,17],men:21,gun:'ปืนกึ่งอัตโนมัติ',special:'ค่าจ้างลูกน้องลดครึ่งหนึ่ง',biz:'คลับต้องห้าม',pay:38}
 ];
 // Each weapon gives a situational bonus in percentage points.
 const weapons=[
@@ -26,9 +26,40 @@ const B = [
  ['Mei Lin','เหมย หลิน','เงาอสรพิษ',7,5,9],
  ['Carlo Romano','คาร์โล โรมาโน','เจ้าพ่อเมืองเก่า',5,9,7],
  ['Jack Stone','แจ็ก สโตน','หมัดเหล็ก',9,8,3],
- ['Pearl Dupont','เพิร์ล ดูปองต์','เจ้าแม่ราตรี',5,8,9]
+ ['Pearl Dupont','เพิร์ล ดูปองต์','เจ้าแม่ราตรี',5,8,9],
+ ['Lucia Costa','ลูเซีย คอสตา','นายหน้าสองฝั่งน้ำ',5,6,10],
+ ['Enzo Ricci','เอนโซ ริชชี','เหยี่ยวระฆังดำ',10,5,6],
+ ['Bianca Ferri','บิอังกา แฟร์รี','แม่ใหญ่แห่งตรอกหิน',4,8,10],
+ ['Finn Fraser','ฟินน์ เฟรเซอร์','ป้อมเหล็กมีชีวิต',7,10,4],
+ ['Ada Brooks','เอดา บรูกส์','เสียงแห่งสหภาพ',6,6,9],
+ ['Rafael Vega','ราฟาเอล เวกา','นักเดิมพันเลือดร้อน',9,5,7],
+ ['Shen Wei','เซิน เว่ย','ผู้คุมรางสายใต้',5,10,6],
+ ['Eva Sterling','เอวา สเตอร์ลิง','เหยี่ยวตึกระฟ้า',9,6,6],
+ ['Edgar Shaw','เอ็ดการ์ ชอว์','กำแพงแห่งนคร',5,10,7]
 ];
-const allies=[['นิโก','โจ'],['ลูคา','โรซา'],['บรูก','ไมโล'],['เบลล์','แม็กซ์'],['จิน','หลง'],['คิงส์ลีย์','แจ๊ส']];
+// A character keeps the same portrait through recruitment, betrayal and capture.
+function specialty(id){
+ const scores=B[id].slice(3);
+ return scores.indexOf(Math.max(...scores));
+}
+function deputies(district,leader){
+ return D[district].boss.filter(id=>id!==leader);
+}
+// Version 1 saves had anonymous officers. Retain their names, stats, loyalty and allegiance.
+function restoreRoster(state){
+ if(!state || state.version!==1)return null;
+ for(const o of state.people){
+  if(o.face!=null)continue;
+  const origin=Math.floor(o.id/2);
+  if(origin<D.length){
+   o.face=deputies(origin,state.g[origin].boss)[o.id%2];
+  }else{
+   const former=state.g.find(g=>B[g.boss][1]===o.name);
+   if(former)o.face=former.boss;
+  }
+ }
+ return state;
+}
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
 const roll=p=>Math.random()*100<p;
@@ -65,9 +96,10 @@ function newGame(me,boss){
   g:D.map((d,i)=>({men:d.men,boss:i===me?boss:pick(d.boss)})),
   z:D.map((_,i)=>({owner:i,biz:i,fort:0,lv:0}))};
  D.forEach((d,i)=>{
-  const alt=d.boss.find(b=>b!==s.g[i].boss);
-  allies[i].forEach((name,j)=>s.people.push({id:s.people.length,name:!j&&alt!=null?B[alt][1].split(' ')[0]:name,
-   f:i,k:(i+j)%3,power:j?2:3,loyal:j?62:79,alive:true}));
+  deputies(i,s.g[i].boss).forEach((face,j)=>s.people.push({
+   id:s.people.length,face,name:B[face][1],f:i,k:specialty(face),
+   power:j?2:3,loyal:j?62:79,alive:true
+  }));
  });
  log(s,'เริ่มคุม '+D[me].name+' กับ '+B[boss][1]);forecast(s);return s;
 }
@@ -202,8 +234,8 @@ function decideBoss(s,id){
  for(const o of officers(s,f))o.f=-1;
  if(id==='join'){
   s.cash-=40;
-  const stats=B[s.g[f].boss].slice(3);
-  s.people.push({id:s.people.length,name:p.name,f:m,alive:true,k:stats.indexOf(Math.max(...stats)),power:4,loyal:32});
+  const face=s.g[f].boss;
+  s.people.push({id:s.people.length,name:p.name,face,f:m,alive:true,k:specialty(face),power:4,loyal:32});
   s.g[m].men+=n;lines.push(p.name+' ร่วมทีมพร้อมคน '+n+' คน • ภักดี 32 • จ่าย $40');
  }else if(id==='free'){
   s.cash+=30;loyalty(s,8);lines.push('รับค่าไถ่ $30 • ภักดี +8');

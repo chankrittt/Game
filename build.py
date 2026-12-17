@@ -8,8 +8,8 @@ def read(name):
 
 html = read('index.html')
 css = read('style.css')
-for image in ('boss', 'port'):
-    rel = f'assets/{image}.webp'
+for image in sorted((base/'assets').glob('*.webp')):
+    rel = image.relative_to(base).as_posix()
     css = css.replace(rel, 'data:image/webp;base64,'+b64encode((base/rel).read_bytes()).decode('ascii'))
 html = html.replace('<link rel="stylesheet" href="style.css">', '<style>'+css+'</style>')
 for script in ['engine.js', 'ui.js']:
